@@ -18,7 +18,7 @@
 ```
  vagrant box add http://hadoopcon.org/~jazz/vagrant-spark/virtualbox.box --name "sparkmooc/base"
 ```
-3. 當 Vagrant VM 正確啟動後，可以連線至 http://127.0.0.1:8001，就可以看到 Python Notebook 的環境
+3. 當 Vagrant VM 正確啟動後，可以連線至 [http://127.0.0.1:8001](http://127.0.0.1:8001) ，就可以看到 Python Notebook 的環境
 4. 點選畫面右上角的 Upload ，然後選擇 master.zip 壓縮檔中的 iPython 範例，檔名為 lab0_student.ipynb。
 
 ### Lecture 1: 大數據與資料科學簡介
@@ -176,6 +176,7 @@ PS. 因為這段牽涉到很多 Hadoop MapReduce 觀念，所以我看得很快�
     	- iPython 與其他程式必須使用建構子(Constructor)來產生新的 SparkContext
     	- 用 SparkContext 來產生 RDD
     - SparkContext 的 master 參數: 用來指定執行的叢集位置
+
     	| master 參數 | 意義 |
         |------------|------|
         | local | 在單機執行 Spark，只使用單一執行緒 (不平行化) |
@@ -201,99 +202,115 @@ PS. 因為這段牽涉到很多 Hadoop MapReduce 觀念，所以我看得很快�
 		- Transformation 的種類：map 或 filter
 		- Action 的種類：collect 或 count
 3. Resilient Distributed Datasets (RDDs)
+
 	- 建立 RDD 的範例(1) : 將 Python 的 list `data` 透過 SparkContext 變數 `sc`，呼叫 parallelized 函數，告知要產生 4 個 partition
-```
-data = [1,2,3,4,5]
-rDD = sc.parallelize(data,4)
-```
+	
+	```
+	data = [1,2,3,4,5]
+	rDD = sc.parallelize(data,4)
+	```
+	
 	- 建立 RDD 的範例(2) : 從本機檔案系統、HDFS、HyperTable、Amazon S3、HBase、SequenceFile 等 Hadoop 支援的 InputFormat 讀取資料。(註：輸入路徑支援"萬用字元(*)")
-```
-distFile = sc.textFile("README.md",4)
-```
+
+	```
+	distFile = sc.textFile("README.md",4)
+	```
 	- 上面這個範例表示要從 README.md 這個檔讀取資料，並散佈成 4 個 partition。此時仍舊是遵守 lazy evaluation。
 
 4. Spark Transformation
+
 	- 用來從現存的 RDD 產生新的資料集
 	- 遵守 Lazy Evaluation 規則，Spark 會記住所有的 transformation，就像「食譜(recipe)」一樣，套用到最原始的資料集
 	- Spark Transformation 的種類有：
+
 	| transformation | 描述 |
-    |------|-------|
-    | map(*func*) | 回傳經過 map 函數的新資料集 |
-    | filter(*func*) | 回傳經過 filter 函數過濾後的新資料集 |
-    | distinct([*numTasks*]) | 回傳來源資料集當中不重複的元素 |
-    | flatMap(*func*) | 類似 map，只是函數的輸出可以是 0 個或多個結果 |
+	|------|-------|
+	| map(*func*) | 回傳經過 map 函數的新資料集 |
+	| filter(*func*) | 回傳經過 filter 函數過濾後的新資料集 |
+	| distinct([*numTasks*]) | 回傳來源資料集當中不重複的元素 |
+	| flatMap(*func*) | 類似 map，只是函數的輸出可以是 0 個或多個結果 |
+	
 5. Python lambda Functions
-```
-lambda a, b : a + b
-```
+
+	```
+	lambda a, b : a + b
+	```
+
 	- 回傳 a+b 的結果
 	- 限制：只能用於單一表示式
+
 6. Transformations
+
 	```
-    >>>	rdd	= sc.parallelize([1, 2, 3, 4])
-    >>>	rdd.map(lambda x: x * 2)
+	>>>	rdd	= sc.parallelize([1, 2, 3, 4])
+	>>>	rdd.map(lambda x: x * 2)
 		RDD: [1,2,3,4] -> [2,4,6,8]
-    >>>	rdd.filter(lambda x: x % 2 == 0)
+	>>>	rdd.filter(lambda x: x % 2 == 0)
 		RDD: [1,2,3,4] -> [2,4]
-    >>>	rdd2 = sc.parallelize([1,4,2,2,3])
-    >>>	rdd2.distinct()
+	>>>	rdd2 = sc.parallelize([1,4,2,2,3])
+	>>>	rdd2.distinct()
 		RDD: [1,4,2,2,3] -> [1,4,2,3]
-    >>> rdd = sc.parallelize([1,2,3])
-    >>> rdd.map(lambda x: [x, x+5])
+	>>> rdd = sc.parallelize([1,2,3])
+	>>> rdd.map(lambda x: [x, x+5])
 		RDD: [1,2,3] -> [[1,6],[2,7],[3,8]]
-    >>> rdd.flatMap(lambda x: [x, x+5])
+	>>> rdd.flatMap(lambda x: [x, x+5])
 		RDD: [1,2,3] -> [1,6,2,7,3,8]
-    ```
-    ```
-    line = sc.textFile("....",4)
-    comments = line.filter(isComment)
-    ```
+	```
+
+	```
+	line = sc.textFile("....",4)
+	comments = line.filter(isComment)
+	```
+	
 	- 第二個是從檔案讀入RDD的範例，其中的 isComment 是一個函數，用來判斷是否該行內容是否為註解
 	- Spark Transformation 不會馬上生效，Spark 只是記住 Recipe。(概念上有點類似 Pig 的 Alias)
 
 7. Spark Actions
 	- Spark Action 會將 Recipe 套用到來源資料集(source)，產出結果
+	
 	| Action | 描述 |
-    |---|---|
-    | reduce(*func*) | 使用 func 函數來計算所有元素的總和(aggregate)。func 函數必須有兩個參數，並且符合結合律(associative)與交換律(commutative)，才能正確地在平行運算環境中執行 |
-    | take(*n*) | 回傳前 n 個元素 |
-    | collect() | 回傳所有元素組成的陣列(array)，需注意這個陣列必須可以放得下 Driver Program 的記憶體 |
-    | takeOrdered(n, key=func) | 回傳使用 func 函數排序後的前 n 個元素 |
-    
-    ```
-    >>> rdd = sc.parallelize([1,2,3])
-    >>> rdd.reduce(lambda a, b : a * b)
-	Value: 6 ### 也就是 ((1 * 2) * 3)
-    >>> rdd.take(2)
-	Value: [1,2] ### 以 Python 的 list 型態存在
-    >>> rdd.collect()
-    Value: [1,2,3] 
-    ### 要小心使用產出的 Python list 是否可以放進 Driver Program 的記憶體 
-    >>> rdd =  sc.parallelize([5,3,1,2])
-    >>> rdd.takeOrdered(3, lambda s: -1 * s)
-	Value: [5,3,2] ### 排序 -5, -3, -2, -1 (小到大)
-    ```
-8. Spark Programming Model
-
+	|---|---|
+	| reduce(*func*) | 使用 func 函數來計算所有元素的總和(aggregate)。func 函數必須有兩個參數，並且符合結合律(associative)與交換律(commutative)，才能正確地在平行運算環境中執行 |
+	| take(*n*) | 回傳前 n 個元素 |
+	| collect() | 回傳所有元素組成的陣列(array)，需注意這個陣列必須可以放得下 Driver Program 的記憶體 |
+	| takeOrdered(n, key=func) | 回傳使用 func 函數排序後的前 n 個元素 |
+	
 	```
-    lines = sc.textFile("...",4)
-    comments = lines.filter(isComment)
-    print lines.count(), comments.count()
-    ```
-
+	>>> rdd = sc.parallelize([1,2,3])
+	>>> rdd.reduce(lambda a, b : a * b)
+	Value: 6 ### 也就是 ((1 * 2) * 3)
+	>>> rdd.take(2)
+	Value: [1,2] ### 以 Python 的 list 型態存在
+	>>> rdd.collect()
+	Value: [1,2,3] 
+	### 要小心使用產出的 Python list 是否可以放進 Driver Program 的記憶體 
+	>>> rdd =  sc.parallelize([5,3,1,2])
+	>>> rdd.takeOrdered(3, lambda s: -1 * s)
+	Value: [5,3,2] ### 排序 -5, -3, -2, -1 (小到大)
+	```
+	
+8. Spark Programming Model
+	
+	```
+	lines = sc.textFile("...",4)
+	comments = lines.filter(isComment)
+	print lines.count(), comments.count()
+	```
+	
     - count() 促使 Spark (A) 讀取資料 (B) 在每個 partition 中的行數 (C) 將每個 partition 的行數結果回傳到 Driver Program 並計算總行數
     - comments.count() 會**重新讀取資料(讀第二次)**，並計算是註解的總行數
-
+	
 9. Caching RDDs
+	
 	- 為了避免重複讀取資料，可以加上 cache 指令
 	
-    ```
-    lines = sc.textFile("...",4)
-    lines.cache() # cache to memory , don't recompute
-    comments = lines.filter(isComment)
-    print lines.count(), comments.count()
-    ```
-    
+	```
+	lines = sc.textFile("...",4)
+	lines.cache() # cache to memory , don't recompute
+	comments = lines.filter(isComment)
+	print lines.count(), comments.count()
+	```
+	
 10. Spark 程式的生命周期
 	1. 從外部資料創建 RDD , 或從 Driver Program 平行化(parallelize)一個集合(collection, Ex. Python List)
 	2. Lazy transform 成為新的 RDDs
